@@ -118,7 +118,9 @@ export default async function ArticlePage({ params }: PageProps) {
 
   // Source-language bio fields extracted from Ghost (stored by import script)
   const sourceBioHtml = profileTrans?._source_bio_html ?? null
-  const sourceBioHeading = profileTrans?._source_bio_heading ?? null
+  // The imported heading ("Sobre Galo", "Sobre la autora") is in the source language: only use it there,
+  // other languages get the translated "About Galo" / "À propos de Galo"
+  const sourceBioHeading = locale === sourceLocale ? (profileTrans?._source_bio_heading ?? null) : null
 
   if (needsBody || needsAuthorBio) {
     after(async () => {
