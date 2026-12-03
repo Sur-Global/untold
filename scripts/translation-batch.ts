@@ -6,6 +6,8 @@
  *   npx tsx --env-file=.env.local scripts/translation-batch.ts check <n> [<n> …]    style checks + dry-run save check
  *   npx tsx --env-file=.env.local scripts/translation-batch.ts save <n> [<n> …]     back up the current rows, then save
  *   npx tsx --env-file=.env.local scripts/translation-batch.ts live <n> [<n> …]     wait (≤ 10 min) until the site shows the new titles
+ *   npx tsx --env-file=.env.local scripts/translation-batch.ts fix-es[-dry] <n> …    approved Spanish corrections from <slug>/es-fixes.json
+ *   npx tsx --env-file=.env.local scripts/translation-batch.ts patch[-dry] <n> …     translation corrections from <slug>/patch-<locale>.json
  *
  * Add --work <dir> to any step to choose the work folder (default $TRANSLATION_WORK or .claude/translation-work).
  * Work folders: <WORK>/<slug>/. export writes es.json, en/pt/fr.json,
@@ -99,6 +101,21 @@ async function main() {
         for (const f of ['es', 'en', 'pt', 'fr']) if (existsSync(`${dir(slug)}/${f}.json`)) copyFileSync(`${dir(slug)}/${f}.json`, `${b}/${f}.json`)
         console.log(`  backup: ${b}`)
         console.log(tsx('scripts/save-hand-translations-article.ts', [id, dir(slug)]).trim().replace(/^/gm, '  '))
+      }
+    } else if (cmd === 'fix-es' || cmd === 'fix-es-dry') {
+      // approved corrections to the Spanish: <WORK>/<slug>/es-fixes.json (format: scripts/fix-spanish-article.ts)
+      const id = contentId(slug)
+      const args = [id, `${dir(slug)}/es-fixes.json`, ...(cmd === 'fix-es-dry' ? ['--dry'] : [])]
+      try { console.log(tsx('scripts/fix-spanish-article.ts', args).trim().replace(/^/gm, '  ')) }
+      catch (e: any) { console.log(`  ✗ ${String(e.stderr || e.message).trim()}`) }
+    } else if (cmd === 'patch' || cmd === 'patch-dry') {
+      // small corrections to the hand translations: <WORK>/<slug>/patch-<locale>.json (format: scripts/patch-hand-translation.ts)
+      const id = contentId(slug)
+      for (const l of ['en', 'pt', 'fr']) {
+        const f = `${dir(slug)}/patch-${l}.json`
+        if (!existsSync(f)) continue
+        try { console.log(tsx('scripts/patch-hand-translation.ts', [id, l, f, ...(cmd === 'patch-dry' ? ['--dry'] : [])]).trim().replace(/^/gm, '  ')) }
+        catch (e: any) { console.log(`  ✗ ${l}: ${String(e.stderr || e.message).trim()}`) }
       }
     } else if (cmd === 'live') {
       const want = Object.fromEntries(['en', 'pt', 'fr'].map((l) => [l, JSON.parse(readFileSync(`${dir(slug)}/out-${l}.json`, 'utf8')).title as string]))

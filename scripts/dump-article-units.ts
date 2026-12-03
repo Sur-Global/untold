@@ -27,6 +27,7 @@ async function main() {
     const b: any = t.body
     const units = Array.isArray(b) ? collectUnits(b) : null
     if (t.locale === 'es') { es = t; writeFileSync(`${dir}/es.units.json`, JSON.stringify(units, null, 1)) }
+    else if (units) writeFileSync(`${dir}/${t.locale}.units.json`, JSON.stringify(units.map((u) => u.markup), null, 1))
     const words = units ? units.reduce((n, u) => n + u.markup.split(/\s+/).length, 0) : 0
     console.log(t.locale.padEnd(3), t.is_auto_translated ? 'auto ' : 'human', '|', units ? `${b.length} blocks, ${units.length} units, ~${words} words` : b === null ? 'no body' : 'legacy body', '| title:', t.title, '| excerpt:', (t.excerpt ?? '').slice(0, 60))
   }
