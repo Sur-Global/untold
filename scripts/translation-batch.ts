@@ -21,6 +21,8 @@ const argv = process.argv.slice(2)
 const wi = argv.indexOf('--work')
 // the work folder: --work <dir> (use the session's scratchpad, where the translators can write without approval)
 const WORK = wi >= 0 ? argv.splice(wi, 2)[1] : process.env.TRANSLATION_WORK || '.claude/translation-work'
+const di = argv.indexOf('--digits')
+const DIGITS = di >= 0 && !!argv.splice(di, 1)
 const [cmd, ...nums] = argv
 const SITE = 'https://www.untold.ink'
 
@@ -117,6 +119,11 @@ async function main() {
         try { console.log(tsx('scripts/patch-hand-translation.ts', [id, l, f, ...(cmd === 'patch-dry' ? ['--dry'] : [])]).trim().replace(/^/gm, '  ')) }
         catch (e: any) { console.log(`  ✗ ${l}: ${String(e.stderr || e.message).trim()}`) }
       }
+    } else if (cmd === 'footnotes' || cmd === 'footnotes-dry') {
+      // Ghost-style notes → the editor's footnotes, in every language (scripts/convert-ghost-footnotes.ts); add --digits for bare-digit notes
+      const args = [slug, ...(DIGITS ? ['--digits'] : []), ...(cmd === 'footnotes-dry' ? ['--dry'] : [])]
+      try { console.log(tsx('scripts/convert-ghost-footnotes.ts', args).trim()) }
+      catch (e: any) { console.log(`  ✗ ${String(e.stderr || e.message).trim()}`) }
     } else if (cmd === 'live') {
       const want = Object.fromEntries(['en', 'pt', 'fr'].map((l) => [l, JSON.parse(readFileSync(`${dir(slug)}/out-${l}.json`, 'utf8')).title as string]))
       const start = Date.now()
