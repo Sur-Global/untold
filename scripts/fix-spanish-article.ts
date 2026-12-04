@@ -48,7 +48,7 @@ function replaceOnce(text: string, find: string, rep: string, where: string): st
 
 /** Block operations, applied to any language's body (same block structure in every language). */
 function applyOps(body: any[], ops: Fix[], unitsEs: ReturnType<typeof collectUnits>, label: string): any[] {
-  let out = JSON.parse(JSON.stringify(body))
+  const out = JSON.parse(JSON.stringify(body))
   for (const f of ops) {
     if (f.op === 'paragraph') {
       const b = topBlock(unitsEs[f.unit].path)
