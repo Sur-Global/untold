@@ -73,6 +73,31 @@ export class Draft {
     return this
   }
 
+  /** A heading of any level (the interviews use level 5 for their italic introduction); `src` uses the same mark-up as p() */
+  heading(level: number, src: string | Inline[], styles?: Record<string, boolean>): this {
+    const content = typeof src === 'string' ? (styles ? this.styled(src, styles) : this.inline(src)) : src
+    this.blocks.push({ id: randomUUID(), type: 'heading', props: { ...BASE, level, isToggleable: false }, content, children: [] })
+    return this
+  }
+
+  /** A highlighted quote block */
+  quote(src: string | Inline[]): this {
+    const content = typeof src === 'string' ? this.inline(src) : src
+    this.blocks.push({ id: randomUUID(), type: 'quote', props: { textColor: 'default', backgroundColor: 'default' }, content, children: [] })
+    return this
+  }
+
+  /** A picture that is already stored (url = its public address), with an optional caption */
+  image(url: string, caption = '', name = ''): this {
+    this.blocks.push({
+      id: randomUUID(),
+      type: 'image',
+      props: { url, name, caption, showPreview: true, textAlignment: 'center', backgroundColor: 'default' },
+      children: [],
+    })
+    return this
+  }
+
   /** An image slot with its caption and no picture yet: whoever edits the draft adds the photo */
   imageSlot(caption: string): this {
     this.blocks.push({
@@ -183,6 +208,12 @@ export interface DraftInput {
   authorId: string
   sourceLocale: string
   imageCredits?: string | null
+  /** public address of the cover picture, if there is one yet */
+  coverImageUrl?: string | null
+  /** the issue (magazine number) the article belongs to */
+  issueId?: string | null
+  /** slugs of existing tags; saveDraft refuses if one does not exist */
+  tagSlugs?: string[]
   body: Block[]
 }
 
@@ -201,6 +232,15 @@ export async function saveDraft(input: DraftInput): Promise<{ id: string; slug: 
     .limit(1)
   if (same && same.length) throw new Error(`An article titled "${input.title}" already exists (${same[0].content_id}); not creating a second one.`)
 
+  const tagIds: string[] = []
+  if (input.tagSlugs?.length) {
+    const { data: tags } = await sb.from('tags').select('id, slug').in('slug', input.tagSlugs)
+    const found = new Map((tags ?? []).map((t: any) => [t.slug, t.id]))
+    const missing = input.tagSlugs.filter((t) => !found.has(t))
+    if (missing.length) throw new Error(`These tags do not exist: ${missing.join(', ')}`)
+    for (const t of input.tagSlugs) tagIds.push(found.get(t) as string)
+  }
+
   const slug = `${slugOf(input.title)}-${Date.now().toString(36)}`
   const { data: content, error } = await sb
     .from('content')
@@ -213,7 +253,8 @@ export async function saveDraft(input: DraftInput): Promise<{ id: string; slug: 
       // The editor's database trigger sets this for content created by an admin/editor/author, but it leaves service-role inserts
       // alone, so without it the article would be left out of /articles, search and the tag pages once published.
       is_curated: true,
-      cover_image_url: null,
+      cover_image_url: input.coverImageUrl ?? null,
+      issue_id: input.issueId ?? null,
       image_credits: input.imageCredits ?? null,
       declaration_accepted_at: null,
     })
@@ -232,6 +273,11 @@ export async function saveDraft(input: DraftInput): Promise<{ id: string; slug: 
   if (trError) {
     await sb.from('content').delete().eq('id', content.id) // do not leave an empty article behind
     throw new Error(trError.message)
+  }
+
+  if (tagIds.length) {
+    const { error: tagError } = await sb.from('content_tags').insert(tagIds.map((tag_id) => ({ content_id: content.id, tag_id })))
+    if (tagError) throw new Error(`Article created (${content.id}) but its tags failed: ${tagError.message}`)
   }
 
   const readMinutes = readTime(input.body)
