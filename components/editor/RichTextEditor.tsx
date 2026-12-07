@@ -30,6 +30,7 @@ import { useTranslations } from 'next-intl'
 import { createClient as createBrowserSupabase } from '@/lib/supabase/client'
 import { contentSchema as multiColumnSchema } from '@/lib/blocknote-schema'
 import { footnoteSignature } from '@/lib/footnotes'
+import { prepareImage } from '@/components/ui/CoverImageInput'
 import { FootnoteToolbarButton, insertFootnote, syncFootnotes } from '@/components/editor/footnotes'
 
 const BASE_LOCALES = { en, de, fr, es, pt }
@@ -89,10 +90,21 @@ interface RichTextEditorProps {
 
 async function uploadImageToSupabase(file: File): Promise<string> {
   const form = new FormData()
-  form.append('file', file)
+  // phone photos are often 5–15 MB: shrink them here, before the request, so they stay under the platform's ~4.5 MB limit
+  form.append('file', await prepareImage(file))
   form.append('type', 'content')
   const res = await fetch('/api/upload', { method: 'POST', body: form })
-  if (!res.ok) throw new Error('Image upload failed')
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}))
+    throw new Error(
+      body.error ??
+        (res.status === 413
+          ? 'Image too large — try a smaller one'
+          : res.status === 401
+            ? 'Your session expired — log in again'
+            : `Image upload failed (${res.status})`),
+    )
+  }
   const { url } = await res.json()
   return url
 }

@@ -251,6 +251,7 @@
     "saveAsDraft": "Salvar como rascunho",
     "savedOn": "Salvo em {date}",
     "unsavedStatus": "Não salvo",
+    "saveFailedConnection": "Não foi possível salvar. Seu texto continua na tela: copie-o antes de recarregar a página e tente de novo (se houver uma foto grande, use uma menor).",
     "savedStatus": "✓ Salvo",
     "adminDashboard": "Administração",
     "typeArticle": "Artigo",

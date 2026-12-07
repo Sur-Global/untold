@@ -19,6 +19,7 @@ import { resolveAuthorId, requestedAuthorId } from '@/lib/resolve-author'
 import { logActivity, getContentLogInfo } from '@/lib/actions/activity-log'
 import { publishErrorMessage } from '@/lib/profile-complete'
 import { translateOnPublish } from '@/lib/visit-translation'
+import { externalizeInlineImages } from '@/lib/externalize-inline-images'
 
 export async function createArticle(formData: FormData) {
   const { user, profile } = await requireCreator()
@@ -150,6 +151,8 @@ export async function updateArticle(id: string, formData: FormData) {
   after(() => notifyFeatureRequest(id))
 
   const bodyJson = body ? (() => { try { return JSON.parse(body) } catch { return null } })() : null
+  // pictures pasted as a data: address go to storage like any other upload (keeps the article light)
+  if (bodyJson) await externalizeInlineImages(bodyJson, user.id)
 
   // Detect changes before upserting so we can invalidate stale translations
   const { data: currentTr } = await (supabase as any)

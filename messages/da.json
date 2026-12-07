@@ -251,6 +251,7 @@
     "saveAsDraft": "Gem som kladde",
     "savedOn": "Gemt {date}",
     "unsavedStatus": "Ikke gemt",
+    "saveFailedConnection": "Kunne ikke gemme. Din tekst er stadig på skærmen: kopiér den, før du genindlæser siden, og prøv igen (hvis den indeholder et stort foto, så brug et mindre).",
     "savedStatus": "✓ Gemt",
     "adminDashboard": "Administration",
     "typeArticle": "Artikel",

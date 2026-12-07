@@ -251,6 +251,7 @@
     "saveAsDraft": "Save as draft",
     "savedOn": "Saved {date}",
     "unsavedStatus": "Unsaved",
+    "saveFailedConnection": "Couldn’t save. Your text is still on screen: copy it before reloading the page, then try again (if it contains a large photo, use a smaller one).",
     "savedStatus": "✓ Saved",
     "adminDashboard": "Admin",
     "typeArticle": "Article",

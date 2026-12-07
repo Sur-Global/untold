@@ -251,6 +251,7 @@
     "saveAsDraft": "Enregistrer comme brouillon",
     "savedOn": "Enregistré le {date}",
     "unsavedStatus": "Non enregistré",
+    "saveFailedConnection": "Enregistrement impossible. Votre texte est toujours à l’écran : copiez-le avant de recharger la page, puis réessayez (s’il contient une grande photo, utilisez-en une plus petite).",
     "savedStatus": "✓ Enregistré",
     "adminDashboard": "Administration",
     "typeArticle": "Article",

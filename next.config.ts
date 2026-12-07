@@ -33,6 +33,11 @@ export function legacyRedirects() {
 
 const nextConfig = {
   transpilePackages: ['@blocknote/core', '@blocknote/react', '@blocknote/mantine', '@blocknote/xl-multi-column', '@blocknote/xl-ai'],
+  // Saving an article sends its whole text to a server action: the default limit (1 MB) is too tight for long articles with
+  // many footnotes and images; 4 MB stays under the platform's own 4.5 MB request limit.
+  experimental: {
+    serverActions: { bodySizeLimit: '4mb' as const },
+  },
   turbopack: {
     root: path.resolve(__dirname),
   },

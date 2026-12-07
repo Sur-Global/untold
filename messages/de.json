@@ -251,6 +251,7 @@
     "saveAsDraft": "Als Entwurf speichern",
     "savedOn": "Gespeichert am {date}",
     "unsavedStatus": "Nicht gespeichert",
+    "saveFailedConnection": "Speichern nicht möglich. Ihr Text ist noch auf dem Bildschirm: Kopieren Sie ihn, bevor Sie die Seite neu laden, und versuchen Sie es erneut (bei einem großen Foto nehmen Sie ein kleineres).",
     "savedStatus": "✓ Gespeichert",
     "adminDashboard": "Verwaltung",
     "typeArticle": "Artikel",

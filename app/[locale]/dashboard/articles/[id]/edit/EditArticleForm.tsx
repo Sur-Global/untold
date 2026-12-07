@@ -177,7 +177,10 @@ export function EditArticleForm({
         if (al !== sourceLocale) setManualLocales((prev) => new Set(prev).add(al))
       } catch (err) {
         setSaveStatus('unsaved')
-        setSaveError(err instanceof Error ? err.message : 'Save failed')
+        const message = err instanceof Error ? err.message : ''
+        // the platform answered with an error page instead of the app (too big a request, a new version just went live…):
+        // say what to do instead of showing the technical text
+        setSaveError(!message || /unexpected response|failed to fetch|network|load failed/i.test(message) ? td('saveFailedConnection') : message)
       } finally {
         isSavingRef.current = false
         if (pendingSaveRef.current) {
@@ -186,7 +189,7 @@ export function EditArticleForm({
         }
       }
     })
-  }, [id, sourceLocale])
+  }, [id, sourceLocale, td])
 
   const triggerAutoSave = useCallback(() => {
     if (skipAutoSave.current) {
