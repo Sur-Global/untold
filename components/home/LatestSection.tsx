@@ -87,7 +87,7 @@ export function EditorialCard({ editorial, labels }: { editorial: LatestEditoria
   const initial = (editorial.authorName ?? '?').trim().charAt(0).toUpperCase()
   return (
     <article className="rounded-2xl p-6 lg:p-7" style={{ background: '#000', color: '#fff' }}>
-      <p className="mb-3 text-[11px] uppercase tracking-[0.08em]" style={{ ...aeonik(300), color: '#A9A8E9' }}>
+      <p className="mb-3 text-[12.5px] uppercase tracking-[0.08em]" style={{ ...aeonik(300), color: '#A9A8E9' }}>
         {editorial.issue?.href ? (
           <Link href={editorial.issue.href} className="no-underline hover:underline" style={{ color: '#A9A8E9' }}>
             {labels.editorial} · {editorial.issue.label}
@@ -98,15 +98,21 @@ export function EditorialCard({ editorial, labels }: { editorial: LatestEditoria
           labels.editorial
         )}
       </p>
-      <h3 className="mb-3 text-[22px] leading-[1.15]" style={{ ...aeonik(500), letterSpacing: '-0.02em' }}>
+      <h3 className="mb-3 text-[23.5px] leading-[1.15]" style={{ ...aeonik(500), letterSpacing: '-0.02em' }}>
         <Link href={`/articles/${editorial.slug}`} className="no-underline" style={{ color: '#fff' }}>
           {editorial.title}
         </Link>
       </h3>
       {editorial.excerpt && (
-        <p className="line-clamp-6 text-sm leading-relaxed" style={{ ...aeonik(300), color: '#C9C4BD' }}>
-          {editorial.excerpt}
-        </p>
+        // paragraphs are separated by a blank line; the homepage sends more of them the more articles sit beside the card.
+        // On a narrow screen (card above the list) only the start of the first one shows.
+        <div className="space-y-3 text-[15.5px] leading-relaxed" style={{ ...aeonik(300), color: '#C9C4BD' }}>
+          {editorial.excerpt.split(/\n\n+/).map((para, i) => (
+            <p key={i} className={i === 0 ? 'max-lg:line-clamp-6' : 'max-lg:hidden'}>
+              {para}
+            </p>
+          ))}
+        </div>
       )}
       <div className="mt-5 flex items-center gap-3">
         {editorial.authorAvatarUrl ? (
@@ -116,7 +122,7 @@ export function EditorialCard({ editorial, labels }: { editorial: LatestEditoria
             {initial}
           </span>
         )}
-        <p className="text-xs leading-snug" style={{ ...aeonik(300), color: '#C9C4BD' }}>
+        <p className="text-[13.5px] leading-snug" style={{ ...aeonik(300), color: '#C9C4BD' }}>
           {editorial.authorSlug && editorial.authorName ? (
             <Link href={`/author/${editorial.authorSlug}`} className="no-underline" style={{ ...aeonik(400), color: '#fff' }}>
               {editorial.authorName}
@@ -129,7 +135,7 @@ export function EditorialCard({ editorial, labels }: { editorial: LatestEditoria
       </div>
       <Link
         href={`/articles/${editorial.slug}`}
-        className="mt-5 inline-flex h-10 items-center rounded-full px-5 text-sm text-black no-underline transition-opacity hover:opacity-90"
+        className="mt-5 inline-flex h-10 items-center rounded-full px-5 text-[15.5px] text-black no-underline transition-opacity hover:opacity-90"
         style={{ ...aeonik(400), background: '#D2FE73' }}
       >
         {labels.readMore} →

@@ -5,7 +5,7 @@ import { getPlatformSettings } from '@/lib/data/platform-settings'
 import { getHomeBanners } from '@/lib/data/home-banners'
 import { AdBanner } from '@/components/home/AdBanner'
 import { LatestSection, type LatestEditorial, type LatestItem } from '@/components/home/LatestSection'
-import { bodyExcerpt, isRecent } from '@/lib/editorial'
+import { editorialExcerpt, excerptBudget, fitText, isRecent } from '@/lib/editorial'
 import { formatDate } from '@/lib/format-date'
 import { issueLabel } from '@/lib/issues'
 import { loadIssueArticles, toIssueItems } from '@/lib/data/issue-articles'
@@ -384,7 +384,9 @@ export default async function HomePage({ params }: PageProps) {
   let latestEditorial: LatestEditorial | null = null
   if (editorialRow) {
     const trans = getTranslation(editorialRow.content_translations ?? [], locale)
-    let excerpt = trans?.excerpt || trans?.featured_summary || ''
+    // the card is as tall as the list of articles beside it, so the more articles, the more text fits
+    const budget = excerptBudget(latestItems.length)
+    let excerpt = fitText(trans?.excerpt || trans?.featured_summary || '', budget)
     if (!excerpt) {
       // no written summary: open with the first paragraph of the text
       const { data: bodies } = await (supabase as any)
@@ -393,12 +395,12 @@ export default async function HomePage({ params }: PageProps) {
         .eq('content_id', editorialRow.id)
         .in('locale', [locale, editorialRow.source_locale])
       const row = (bodies ?? []).find((b: any) => b.locale === locale) ?? (bodies ?? [])[0]
-      excerpt = bodyExcerpt(row?.body)
+      excerpt = editorialExcerpt(row?.body, budget)
     }
     latestEditorial = {
       slug: editorialRow.slug,
       title: trans?.title ?? 'Untitled',
-      excerpt: excerpt.length > 320 ? `${excerpt.slice(0, 320).replace(/\s+\S*$/, '')}…` : excerpt,
+      excerpt,
       authorName: editorialRow.profiles?.display_name ?? null,
       authorSlug: editorialRow.profiles?.slug ?? null,
       authorAvatarUrl: editorialRow.profiles?.avatar_url ?? null,

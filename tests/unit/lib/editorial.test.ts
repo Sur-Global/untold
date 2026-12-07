@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { bodyExcerpt, isRecent } from '@/lib/editorial'
+import { bodyExcerpt, editorialExcerpt, excerptBudget, isRecent } from '@/lib/editorial'
 
 const para = (text: string) => ({ type: 'paragraph', content: [{ type: 'text', text, styles: {} }] })
 const long = 'Las noticias influyen en nuestra manera de ver y percibir el mundo y en las decisiones que tomamos cada día.'
@@ -42,5 +42,43 @@ describe('isRecent', () => {
   it('is false for missing or future dates', () => {
     expect(isRecent(null, 7, now)).toBe(false)
     expect(isRecent('2026-11-01T00:00:00Z', 7, now)).toBe(false)
+  })
+})
+
+describe('excerptBudget', () => {
+  it('lets more text through the more articles sit beside the editorial', () => {
+    expect(excerptBudget(3)).toBeLessThan(excerptBudget(4))
+    expect(excerptBudget(4)).toBeLessThan(excerptBudget(5))
+    expect(excerptBudget(5)).toBeLessThan(excerptBudget(6))
+  })
+
+  it('keeps a sensible minimum and maximum', () => {
+    expect(excerptBudget(0)).toBeGreaterThanOrEqual(200)
+    expect(excerptBudget(40)).toBeLessThanOrEqual(1200)
+  })
+})
+
+describe('editorialExcerpt', () => {
+  const p1 = `${long} ${long}`
+  const p2 = `${long} ${long} ${long}`
+
+  it('keeps only the first paragraph when the budget is small', () => {
+    expect(editorialExcerpt([para(p1), para(p2)], p1.length + 20)).toBe(p1)
+  })
+
+  it('continues into the next paragraph (blank line between) when there is room, cutting it at a word', () => {
+    const out = editorialExcerpt([para(p1), para(p2)], p1.length + 200)
+    const [a, b] = out.split('\n\n')
+    expect(a).toBe(p1)
+    expect(b.endsWith('…')).toBe(true)
+    expect(b.length).toBeLessThan(p2.length)
+  })
+
+  it('takes whole paragraphs when they all fit', () => {
+    expect(editorialExcerpt([para(p1), para(p2)], 5000)).toBe(`${p1}\n\n${p2}`)
+  })
+
+  it('skips bylines and short lines', () => {
+    expect(editorialExcerpt([para('Por Elsie Ralston'), para('Corto'), para(long)], 500)).toBe(long)
   })
 })
