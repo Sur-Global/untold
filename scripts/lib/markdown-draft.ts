@@ -12,6 +12,8 @@ export interface ImageSpec {
   caption: string
   /** public addresses of the stored pictures; with several, the caption goes under the last one */
   urls: string[]
+  /** the matched start is only a marker (e.g. "IMG1 ") and is not part of the caption */
+  marker?: boolean
 }
 
 export interface MarkdownOptions {
@@ -28,6 +30,10 @@ export interface MarkdownOptions {
   /** paragraphs (plain text, matched by their start) that are quote blocks */
   quotes?: string[]
   images?: ImageSpec[]
+  /** footnotes: the text uses {{fn:key}} where a note's number goes; the value is the note, same mark-up as the paragraphs (use [url](url) for links) */
+  notes?: Record<string, string>
+  /** paragraphs (plain text, matched by their start) that carry these styles, e.g. a bold italic standfirst */
+  styled?: { startsWith: string; styles: Record<string, boolean> }[]
   /** the body ends where this paragraph starts (that paragraph is not included) */
   stopAt?: string
 }
@@ -87,6 +93,7 @@ function inlineOf(d: Draft, md: string, styles?: Record<string, boolean>) {
 export function markdownToDraft(md: string, opts: MarkdownOptions = {}): { draft: Draft; warnings: string[] } {
   const d = new Draft()
   const warnings: string[] = []
+  for (const [key, note] of Object.entries(opts.notes ?? {})) d.note(key, note)
   const used = new Set<ImageSpec>()
   const paras = md.replace(/\r/g, '').split(/\n\s*\n/).map((p) => p.trim()).filter((p) => p && !/^\\?$/.test(p))
   let introLeft = opts.introParagraphs ?? 0
@@ -102,7 +109,8 @@ export function markdownToDraft(md: string, opts: MarkdownOptions = {}): { draft
     const img = opts.images?.find((i) => text.startsWith(i.caption))
     if (img) {
       used.add(img)
-      img.urls.forEach((u, i) => d.image(u, i === img.urls.length - 1 ? text : ''))
+      const caption = img.marker ? text.slice(img.caption.length).trim() : text
+      img.urls.forEach((u, i) => d.image(u, i === img.urls.length - 1 ? caption : ''))
       continue
     }
 
@@ -129,6 +137,11 @@ export function markdownToDraft(md: string, opts: MarkdownOptions = {}): { draft
     if (introLeft > 0) {
       introLeft--
       d.heading(5, inlineOf(d, md1, { italic: true }))
+      continue
+    }
+    const st = opts.styled?.find((x) => text.startsWith(x.startsWith))
+    if (st) {
+      d.p(inlineOf(d, md1.replace(/^\*+|\*+$/g, ''), st.styles))
       continue
     }
     if (opts.quotes?.some((q) => text.startsWith(q))) {

@@ -9,7 +9,7 @@
  *   "title": "…", "excerpt": "…"|null, "authorSlug": "…", "markdown": "/path/doc.md",
  *   "tags": ["slug", …], "issueNumber": 12,              // optional, the issue (magazine number) of that month
  *   "cover": { "file": "/path/a.png", "credit": "…" },    // optional; the credit shows under the cover
- *   "images": [{ "caption": "caption starts with…", "files": ["/path/a.png", …] }],
+ *   "images": [{ "caption": "caption starts with…", "files": ["/path/a.png", …], "marker": false }],   // marker: true = the matched start (e.g. "IMG1 ") is not part of the caption
  *   "options": { …MarkdownOptions of scripts/lib/markdown-draft.ts… }
  * }
  * --dry converts and prints the outline without uploading or saving anything.
@@ -32,7 +32,7 @@ interface Spec {
   tags?: string[]
   issueNumber?: number
   cover?: { file: string; credit?: string }
-  images?: { caption: string; files: string[] }[]
+  images?: { caption: string; files: string[]; marker?: boolean }[]
   options?: MarkdownOptions
 }
 
@@ -63,7 +63,7 @@ async function main() {
   const images = []
   for (const img of spec.images ?? []) {
     const urls = dry ? img.files.map((f) => `dry:${f}`) : await Promise.all(img.files.map((f) => store(f, 'inline')))
-    images.push({ caption: img.caption, urls })
+    images.push({ caption: img.caption, urls, marker: img.marker })
   }
   const { draft, warnings } = markdownToDraft(readFileSync(spec.markdown, 'utf8'), { ...spec.options, images })
   const body = draft.build()
