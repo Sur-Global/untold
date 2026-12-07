@@ -6,7 +6,7 @@ import { createClient } from '@/lib/supabase/server'
 import { getTranslation } from '@/lib/content'
 import { LanguageNotice } from '@/components/content/LanguageNotice'
 import { translateOnVisit } from '@/lib/visit-translation'
-import { readTime } from '@/lib/utils'
+import { computeReadTime } from '@/lib/readTime'
 import { renderCreditHtml } from '@/lib/photo-credit'
 import { TEXT_LINK_CLASSES } from '@/lib/link-style'
 import { sanitizeBioHtml } from '@/lib/sanitize-bio-html'
@@ -160,10 +160,9 @@ export default async function ArticlePage({ params }: PageProps) {
     isBookmarked = !!bookmark
   }
 
-  const bodyText = body
-    ? JSON.stringify(body).replace(/"[^"]*":\s*"/g, ' ').replace(/[{}\[\]",]/g, ' ')
-    : ''
-  const minutes = readTime(bodyText)
+  // the same count the listings use (words of the visible text only; the old count read the stored JSON, so ids, links and
+  // image data inflated it and the article page disagreed with the cards)
+  const minutes = computeReadTime(body)
   const [tContent, tAuthor, tIssues, tHome] = await Promise.all([
     getTranslations({ locale, namespace: 'content' }),
     getTranslations({ locale, namespace: 'author' }),
