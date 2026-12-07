@@ -87,7 +87,7 @@ export default async function PillPage({ params }: PageProps) {
   const { slides, translated: slidesTranslated } = localizedSlides(parseSlides(meta?.slides), meta?.slide_translations, contentLocale, sourceLocale)
   const needsSlides = translateOnVisit() && isCarousel && contentLocale !== sourceLocale && !slidesTranslated
   const credits = slideCredits(slides)
-  const topics = await loadContentTopics(supabase, (pill.content_tags ?? []).map((ct: any) => ct.tags).filter(Boolean), locale)
+  const topics = await loadContentTopics((pill.content_tags ?? []).map((ct: any) => ct.tags).filter(Boolean), locale)
 
   if (needsBody || needsSlides) {
     after(async () => {

@@ -74,7 +74,7 @@ export default async function CoursePage({ params }: PageProps) {
   const meta = Array.isArray(course.course_meta) ? course.course_meta[0] : course.course_meta
   const extras = extrasFromMeta(meta)
   const author = course.profiles
-  const topics = await loadContentTopics(supabase, (course.content_tags ?? []).map((ct: any) => ct.tags).filter(Boolean), locale)
+  const topics = await loadContentTopics((course.content_tags ?? []).map((ct: any) => ct.tags).filter(Boolean), locale)
 
   const sourceLocale: string = course.source_locale ?? 'en'
   const sourceTranslation = (course.content_translations ?? []).find((tr: any) => tr.locale === sourceLocale)

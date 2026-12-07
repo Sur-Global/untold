@@ -1,16 +1,10 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { buildTagCloud, type CloudTag } from '@/lib/tag-cloud'
+import { getTagCloud } from '@/lib/data/tag-stats'
 
 /** Tags of the published content of one kind ('video', 'podcast'…), with how much content each has and whether it is a topic */
-export async function loadTagCloud(supabase: SupabaseClient, type: string, locale: string): Promise<CloudTag[]> {
-  const { data } = await (supabase as any)
-    .from('content_tags')
-    .select('tags ( slug, names, is_topic ), content!inner ( type, status, is_curated )')
-    .eq('content.type', type)
-    .eq('content.status', 'published')
-    .eq('content.is_curated', true)
-    .limit(5000)
-  return buildTagCloud(data ?? [], locale)
+export async function loadTagCloud(type: string, locale: string): Promise<CloudTag[]> {
+  return buildTagCloud(await getTagCloud(type), locale)
 }
 
 const NO_CONTENT = '00000000-0000-0000-0000-000000000000'

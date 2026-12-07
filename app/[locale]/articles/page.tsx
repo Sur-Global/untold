@@ -44,7 +44,7 @@ export default async function ArticlesPage({ params, searchParams }: PageProps) 
   const tContent = await getTranslations('content')
 
   // The tags of published articles, to offer their topics in one row
-  const cloud = await loadTagCloud(supabase, 'article', locale)
+  const cloud = await loadTagCloud('article', locale)
 
   // Build filtered content IDs from the topic
   let filteredIds: string[] | null = null

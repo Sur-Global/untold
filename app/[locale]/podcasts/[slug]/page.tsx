@@ -73,7 +73,7 @@ export default async function PodcastPage({ params }: PageProps) {
   const author = podcast.profiles
   const originLabel = podcastBadgeLabel(meta?.origin, await getTranslations('listings'))
   const tContent = await getTranslations('content')
-  const topics = await loadContentTopics(supabase, (podcast.content_tags ?? []).map((ct: any) => ct.tags).filter(Boolean), locale)
+  const topics = await loadContentTopics((podcast.content_tags ?? []).map((ct: any) => ct.tags).filter(Boolean), locale)
 
   const sourceLocale: string = podcast.source_locale ?? 'en'
   const sourceTranslation = (podcast.content_translations ?? []).find((tr: any) => tr.locale === sourceLocale)

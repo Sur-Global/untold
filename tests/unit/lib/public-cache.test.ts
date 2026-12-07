@@ -1,9 +1,9 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 
 const revalidateTag = vi.fn()
 vi.mock('next/cache', () => ({ revalidateTag: (...a: unknown[]) => revalidateTag(...a) }))
 
-import { publicCachedFetch, liveFetchClearingCache, PUBLIC_CACHE_TAG, PUBLIC_CACHE_SECONDS } from '@/lib/supabase/public-cache'
+import { publicCachedFetch, liveFetchClearingCache, markSaveOfUnpublished, PUBLIC_CACHE_TAG, PUBLIC_CACHE_SECONDS, TAG_STATS_TAG } from '@/lib/supabase/public-cache'
 
 const BASE = 'https://x.supabase.co'
 let fetchMock: ReturnType<typeof vi.fn>
@@ -54,5 +54,59 @@ describe('liveFetchClearingCache (signed-in people, service role)', () => {
   it('a clear that is not allowed (while drawing a page) is skipped quietly', async () => {
     revalidateTag.mockImplementationOnce(() => { throw new Error('not allowed during render') })
     await expect(liveFetchClearingCache(`${BASE}/rest/v1/content`, { method: 'DELETE' })).resolves.toBeInstanceOf(Response)
+  })
+})
+
+describe('tag counts are cleared only by the writes that change them', () => {
+  const tagStatsCleared = () => revalidateTag.mock.calls.some(([tag]) => tag === TAG_STATS_TAG)
+
+  it('a change of tags or tag links clears them', async () => {
+    await liveFetchClearingCache(`${BASE}/rest/v1/content_tags?content_id=eq.1`, { method: 'DELETE' })
+    expect(tagStatsCleared()).toBe(true)
+    revalidateTag.mockReset()
+    await liveFetchClearingCache(`${BASE}/rest/v1/tags?id=eq.1`, { method: 'PATCH', body: '{"is_topic":true}' })
+    expect(tagStatsCleared()).toBe(true)
+  })
+
+  it('publishing, unpublishing, curating or deleting content clears them', async () => {
+    await liveFetchClearingCache(`${BASE}/rest/v1/content?id=eq.1`, { method: 'PATCH', body: '{"status":"published","published_at":"2026-12-07"}' })
+    expect(tagStatsCleared()).toBe(true)
+    revalidateTag.mockReset()
+    await liveFetchClearingCache(`${BASE}/rest/v1/content?id=eq.1`, { method: 'PATCH', body: '{"is_curated":true}' })
+    expect(tagStatsCleared()).toBe(true)
+    revalidateTag.mockReset()
+    await liveFetchClearingCache(`${BASE}/rest/v1/content?id=eq.1`, { method: 'DELETE' })
+    expect(tagStatsCleared()).toBe(true)
+  })
+
+  it('saving the text of an article does not clear them', async () => {
+    await liveFetchClearingCache(`${BASE}/rest/v1/content?id=eq.1`, { method: 'PATCH', body: '{"read_time_minutes":4,"cover_image_url":"x.webp"}' })
+    expect(tagStatsCleared()).toBe(false)
+    await liveFetchClearingCache(`${BASE}/rest/v1/content_translations?content_id=eq.1`, { method: 'PATCH', body: '{"title":"Hola","body":{}}' })
+    expect(tagStatsCleared()).toBe(false)
+  })
+
+  it('a failed change does not clear them', async () => {
+    fetchMock.mockResolvedValueOnce(new Response('{}', { status: 400 }))
+    await liveFetchClearingCache(`${BASE}/rest/v1/content_tags?content_id=eq.1`, { method: 'DELETE' })
+    expect(tagStatsCleared()).toBe(false)
+  })
+
+  it('applies to visitors without a session too', async () => {
+    await publicCachedFetch(`${BASE}/rest/v1/content_tags?content_id=eq.1`, { method: 'POST', body: '[{}]' })
+    expect(tagStatsCleared()).toBe(true)
+  })
+})
+
+describe('a save of an unpublished item keeps the public answers', () => {
+  afterEach(() => markSaveOfUnpublished(false))
+
+  it('does not clear the public answers for a draft, but still does for a published item', async () => {
+    markSaveOfUnpublished(true)
+    await liveFetchClearingCache(`${BASE}/rest/v1/content_translations?content_id=eq.1`, { method: 'PATCH', body: '{"title":"Borrador"}' })
+    expect(revalidateTag).not.toHaveBeenCalledWith(PUBLIC_CACHE_TAG, { expire: 0 })
+    markSaveOfUnpublished(false)
+    await liveFetchClearingCache(`${BASE}/rest/v1/content_translations?content_id=eq.1`, { method: 'PATCH', body: '{"title":"Publicado"}' })
+    expect(revalidateTag).toHaveBeenCalledWith(PUBLIC_CACHE_TAG, { expire: 0 })
   })
 })

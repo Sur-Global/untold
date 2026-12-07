@@ -1,6 +1,5 @@
 import { after } from 'next/server'
 import { getTranslations } from 'next-intl/server'
-import { createClient } from '@/lib/supabase/server'
 import { getNavProps } from '@/lib/nav'
 import { Link } from '@/i18n/navigation'
 import { Navigation } from '@/components/layout/Navigation'
@@ -13,10 +12,9 @@ const aeonik: React.CSSProperties = { fontFamily: 'var(--font-aeonik), Aeonik, s
 /** All the topics (the tags the editors chose as the themes of the site), A to Z, each with how much content it has */
 export default async function TopicsPage({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params
-  const supabase = await createClient()
   const [{ userId, ...navProps }, topics, t, tTag] = await Promise.all([
     getNavProps(),
-    loadAllTopics(supabase, locale),
+    loadAllTopics(locale),
     getTranslations('topics'),
     getTranslations('tag'),
   ])

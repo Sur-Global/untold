@@ -81,7 +81,7 @@ export default async function VideoPage({ params }: PageProps) {
   const author = video.profiles
   const authorLocation = locationName(author?.location_country, locale)
   const tags = (video.content_tags ?? []).map((ct: any) => ct.tags).filter(Boolean)
-  const topics = await loadContentTopics(supabase, tags, locale)
+  const topics = await loadContentTopics(tags, locale)
   const chapters: VideoChapter[] = Array.isArray(meta?.chapters) ? meta.chapters : []
   const chapterTranslations = meta?.chapter_translations as Record<string, VideoChapter[]> | null
   const sourceLocale: string = video.source_locale ?? 'en'

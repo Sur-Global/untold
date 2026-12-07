@@ -46,7 +46,7 @@ export default async function PodcastsPage({ params, searchParams }: PageProps) 
 
   const supabase = await createClient()
   const [cloud, tagIds, podcastBanner] = await Promise.all([
-    loadTagCloud(supabase, 'podcast', locale),
+    loadTagCloud('podcast', locale),
     activeTag ? contentIdsForTag(supabase, activeTag) : Promise.resolve(null),
     // the banner of our own podcast is part of the page with all the types, not of a list filtered by type or topic
     activeOrigin || activeTag ? Promise.resolve(null) : getPodcastBanner(),

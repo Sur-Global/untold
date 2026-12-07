@@ -93,7 +93,7 @@ export default async function ArticlePage({ params }: PageProps) {
   const author = article.profiles
   const authorLocation = locationName(author?.location_country, locale)
   const tags = (article.content_tags ?? []).map((ct: any) => ct.tags).filter(Boolean)
-  const topics = await loadContentTopics(supabase, tags, locale)
+  const topics = await loadContentTopics(tags, locale)
 
   const sourceLocale: string = article.source_locale ?? 'en'
   const sourceTranslation = (article.content_translations ?? []).find((tr: any) => tr.locale === sourceLocale)

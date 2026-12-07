@@ -4,6 +4,7 @@ import { revalidatePath } from 'next/cache'
 import { redirect } from 'next/navigation'
 import { after } from 'next/server'
 import { createClient } from '@/lib/supabase/server'
+import { markSaveOfUnpublished } from '@/lib/supabase/public-cache'
 import { requireCreator } from '@/lib/require-creator'
 import { requireDeclaration } from '@/lib/declaration'
 import { notifyFeatureRequest, readFeatureRequest, syncFeatureRequest } from '@/lib/feature-request'
@@ -114,12 +115,14 @@ export async function updateArticle(id: string, formData: FormData) {
   // Security: verify access and get source_locale from DB
   const { data: contentMeta } = await (supabase as any)
     .from('content')
-    .select('source_locale, author_id')
+    .select('source_locale, author_id, status')
     .eq('id', id)
     .single()
 
   if (!contentMeta) throw new Error('Article not found')
   if (!canManageAll && contentMeta.author_id !== user.id) throw new Error('Unauthorized')
+  // An autosave of a draft cannot show to visitors yet, so it does not clear what they are shown
+  markSaveOfUnpublished(contentMeta.status !== 'published')
 
   const sourceLocale: string = contentMeta.source_locale ?? 'en'
   await saveLanguageAvailability(supabase, id, sourceLocale, formData)

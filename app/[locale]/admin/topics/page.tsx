@@ -9,7 +9,7 @@ export default async function AdminTopicsPage() {
   const supabase = await createClient()
   const [{ data }, counts] = await Promise.all([
     (supabase as any).from('tags').select('id, slug, names, is_topic, descriptions, image_url').limit(1000),
-    loadTagCounts(supabase),
+    loadTagCounts(),
   ])
   const rows: TopicRow[] = (data ?? []).map((tag: any) => ({
     id: tag.id,

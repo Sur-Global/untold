@@ -5,6 +5,7 @@ import { after } from 'next/server'
 import { notifyFeatureRequest, readFeatureRequest, syncFeatureRequest } from '@/lib/feature-request'
 import { redirect } from 'next/navigation'
 import { createClient } from '@/lib/supabase/server'
+import { markSaveOfUnpublished } from '@/lib/supabase/public-cache'
 import { requireCreator } from '@/lib/require-creator'
 import { isEditorRole } from '@/lib/require-editor'
 import { slugify } from '@/lib/utils'
@@ -110,6 +111,10 @@ export async function createVideo(formData: FormData) {
 export async function updateVideo(id: string, formData: FormData) {
   const { user, profile } = await requireCreator()
   const supabase = await createClient()
+
+  // An autosave of a draft cannot show to visitors yet, so it does not clear what they are shown
+  const { data: current } = await (supabase as any).from('content').select('status').eq('id', id).maybeSingle()
+  markSaveOfUnpublished(current?.status !== 'published')
 
   const title = (formData.get('title') as string).trim()
   const bodyRaw = formData.get('body') as string | null

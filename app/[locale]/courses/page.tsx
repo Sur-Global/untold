@@ -32,7 +32,7 @@ export default async function CoursesPage({ params, searchParams }: PageProps) {
 
   const supabase = await createClient()
   const [cloud, tagIds] = await Promise.all([
-    loadTagCloud(supabase, 'course', locale),
+    loadTagCloud('course', locale),
     activeTag ? contentIdsForTag(supabase, activeTag) : Promise.resolve(null),
   ])
   const tListings = await getTranslations('listings')

@@ -33,7 +33,7 @@ export default async function VideosPage({ params, searchParams }: PageProps) {
 
   const supabase = await createClient()
   const [cloud, tagIds] = await Promise.all([
-    loadTagCloud(supabase, 'video', locale),
+    loadTagCloud('video', locale),
     activeTag ? contentIdsForTag(supabase, activeTag) : Promise.resolve(null),
   ])
   const tListings = await getTranslations('listings')

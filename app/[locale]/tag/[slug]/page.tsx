@@ -37,7 +37,7 @@ export default async function TagPage({ params }: PageProps) {
 
   const tagLabel = tagDisplayName(tag.names as Record<string, string>, locale, tag.slug)
   // A topic has its own page header (a sentence, maybe a picture, and the topics that go with it); a plain tag keeps the simple one
-  const related = tag.is_topic ? await relatedTopics(supabase, tag.slug, locale, 3) : []
+  const related = tag.is_topic ? await relatedTopics(tag.slug, locale, 3) : []
   const description: string | null = tag.descriptions?.[locale]?.trim() || tag.descriptions?.es?.trim() || null
 
   // Get all published content with this tag
