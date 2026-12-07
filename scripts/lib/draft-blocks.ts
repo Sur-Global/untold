@@ -212,6 +212,10 @@ export interface DraftInput {
   coverImageUrl?: string | null
   /** the issue (magazine number) the article belongs to */
   issueId?: string | null
+  /** create it even if an article with this title exists (e.g. an editorial named after the issue's theme) */
+  allowSameTitle?: boolean
+  /** an issue's editorial: kept out of /articles, search and the tag pages, shown with its issue */
+  isEditorial?: boolean
   /** slugs of existing tags; saveDraft refuses if one does not exist */
   tagSlugs?: string[]
   body: Block[]
@@ -230,7 +234,7 @@ export async function saveDraft(input: DraftInput): Promise<{ id: string; slug: 
     .eq('title', input.title)
     .eq('content.type', 'article')
     .limit(1)
-  if (same && same.length) throw new Error(`An article titled "${input.title}" already exists (${same[0].content_id}); not creating a second one.`)
+  if (same && same.length && !input.allowSameTitle) throw new Error(`An article titled "${input.title}" already exists (${same[0].content_id}); not creating a second one.`)
 
   const tagIds: string[] = []
   if (input.tagSlugs?.length) {
@@ -252,7 +256,8 @@ export async function saveDraft(input: DraftInput): Promise<{ id: string; slug: 
       status: 'draft',
       // The editor's database trigger sets this for content created by an admin/editor/author, but it leaves service-role inserts
       // alone, so without it the article would be left out of /articles, search and the tag pages once published.
-      is_curated: true,
+      is_curated: !input.isEditorial,
+      is_editorial: input.isEditorial ?? false,
       cover_image_url: input.coverImageUrl ?? null,
       issue_id: input.issueId ?? null,
       image_credits: input.imageCredits ?? null,

@@ -8,6 +8,7 @@
  * {
  *   "title": "…", "excerpt": "…"|null, "authorSlug": "…", "markdown": "/path/doc.md",
  *   "tags": ["slug", …], "issueNumber": 12,              // optional, the issue (magazine number) of that month
+ *   "editorial": true,                                    // optional: the issue's editorial (also set as the issue's editorial)
  *   "cover": { "file": "/path/a.png", "credit": "…" },    // optional; the credit shows under the cover
  *   "images": [{ "caption": "caption starts with…", "files": ["/path/a.png", …], "marker": false }],   // marker: true = the matched start (e.g. "IMG1 ") is not part of the caption
  *   "options": { …MarkdownOptions of scripts/lib/markdown-draft.ts… }
@@ -31,6 +32,10 @@ interface Spec {
   markdown: string
   tags?: string[]
   issueNumber?: number
+  /** the text is the issue's editorial: it is flagged as such and set as the issue's editorial */
+  editorial?: boolean
+  /** create it even if an article with this title already exists */
+  allowSameTitle?: boolean
   cover?: { file: string; credit?: string }
   images?: { caption: string; files: string[]; marker?: boolean }[]
   options?: MarkdownOptions
@@ -87,9 +92,15 @@ async function main() {
     imageCredits: spec.cover?.credit ?? null,
     coverImageUrl: coverUrl,
     issueId,
+    isEditorial: spec.editorial,
+    allowSameTitle: spec.allowSameTitle,
     tagSlugs: spec.tags,
     body,
   })
+  if (spec.editorial && issueId) {
+    const { error: eErr } = await sb.from('issues').update({ editorial_id: saved.id }).eq('id', issueId)
+    if (eErr) throw new Error(`draft saved (${saved.id}) but the issue's editorial could not be set: ${eErr.message}`)
+  }
   console.log(`✓ draft "${spec.title}" by ${author.display_name}: ${saved.id}  (${body.length} blocks, ${saved.readMinutes} min)  slug ${saved.slug}`)
 }
 
