@@ -1,5 +1,6 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { revalidateTag } from 'next/cache'
+import { createClient } from '@supabase/supabase-js'
 
 /**
  * Remembering database answers for visitors who are not signed in.
@@ -101,6 +102,18 @@ export const publicCachedFetch: typeof fetch = async (input, init) => {
   const res = await fetch(input, init)
   if (res.ok) clearAfterWrite(method, url, init?.body)
   return res
+}
+
+/**
+ * A client for data that is the same for everybody (for example platform_settings, which anyone can read). It
+ * remembers its reads even when the page is for a signed-in person, and the usual writes clear them.
+ * Do not use it for rows that depend on who is asking (drafts, a person's own data).
+ */
+export function createSharedPublicClient() {
+  return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { fetch: publicCachedFetch },
+  })
 }
 
 /** fetch for signed-in people and the service-role client: never remembered, but a successful save clears the public answers. */

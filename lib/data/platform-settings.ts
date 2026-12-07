@@ -1,5 +1,5 @@
 import { cache } from "react";
-import { createClient } from "@/lib/supabase/server";
+import { createSharedPublicClient } from "@/lib/supabase/public-cache";
 import {
   mergePlatformSettings,
   normalizeNavPath,
@@ -12,7 +12,8 @@ import type {
 export const getPlatformSettings = cache(
   async (): Promise<PlatformSettings> => {
     try {
-      const supabase = await createClient();
+      // The same for every visitor and signed-in person alike, so one remembered answer serves everybody
+      const supabase = createSharedPublicClient();
       const { data, error } = await (supabase as any)
         .from("platform_settings")
         .select("settings")
