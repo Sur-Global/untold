@@ -89,6 +89,10 @@ export function NavigationClient({
 
   const topicLinks = topics
 
+  // "About" sits quietly beside the language switcher for visitors who are not logged in
+  // (people who create content already know the site). Skip it if an admin added it to the menu.
+  const showAbout = !isLoggedIn && !cmsNavItems.some((l) => (l.href.replace(/\/+$/, '') || '/') === '/about')
+
   function linkActive(href: string) {
     if (href === '/') return pathname === '/' || pathname === ''
     return pathname === href || pathname.startsWith(`${href}/`)
@@ -254,6 +258,24 @@ export function NavigationClient({
                   {label}
                 </Link>
               ))}
+              {/* On narrower screens there is no room for the "About" link beside the language switcher, so it lives here */}
+              {showAbout && (
+                <Link
+                  href="/about"
+                  className="block hover:text-[#A9A8E9] transition-colors xl:hidden"
+                  style={{
+                    fontFamily: 'var(--font-aeonik), Aeonik, sans-serif',
+                    fontSize: 13,
+                    color: 'rgba(255,255,255,0.85)',
+                    textDecoration: 'none',
+                    padding: '9px 20px',
+                    borderTop: '1px solid rgba(255,255,255,0.08)',
+                    marginTop: 4,
+                  }}
+                >
+                  {t('about')}
+                </Link>
+              )}
             </div>
             </div>
           </div>
@@ -322,6 +344,18 @@ export function NavigationClient({
             </div>
           ) : (
             <>
+              {showAbout && (
+                <span className="hidden xl:contents">
+                  {divider}
+                  <Link
+                    href="/about"
+                    className="hover:text-white transition-colors"
+                    style={{ ...ghostLink, color: linkActive('/about') ? '#A9A8E9' : ghostLink.color, whiteSpace: 'nowrap' }}
+                  >
+                    {t('about')}
+                  </Link>
+                </span>
+              )}
               {divider}
               <Link
                 href="/auth/login"
@@ -410,6 +444,16 @@ export function NavigationClient({
                       {label}
                     </Link>
                   ))}
+                  {/* About: for every visitor (the logged-in ones also find it in the footer) */}
+                  {!cmsNavItems.some((l) => (l.href.replace(/\/+$/, '') || '/') === '/about') && (
+                    <Link
+                      href="/about"
+                      className="py-3.5 text-sm transition-opacity hover:opacity-70"
+                      style={{ color: '#FFFFFF', textDecoration: 'none', borderBottom: '1px solid rgba(255,255,255,0.08)' }}
+                    >
+                      {t('about')}
+                    </Link>
+                  )}
                   {/* Topics section */}
                   <div style={{ marginTop: 8, paddingTop: 8, borderTop: '1px solid rgba(255,255,255,0.08)' }}>
                     <p style={{ fontSize: 10, color: 'rgba(255,255,255,0.3)', fontFamily: 'var(--font-aeonik), Aeonik, sans-serif', letterSpacing: '0.1em', textTransform: 'uppercase', paddingBottom: 6 }}>
