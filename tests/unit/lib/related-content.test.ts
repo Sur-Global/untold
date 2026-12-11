@@ -29,12 +29,16 @@ const own = [{ tag_id: 't1', tags: { slug: 'futuros' } }]
 
 describe('loadRelatedContent', () => {
   it('suggests three: featured on the same topic, then the rest of the topic, then the closest featured content', async () => {
+    const rowA = row('a', { published_at: '2026-03-01T00:00:00Z' })
+    const rowB = row('b', { is_featured: true, published_at: '2025-01-01T00:00:00Z' })
+    const rowZ = row('z', { content_tags: tags('otro'), is_featured: true })
     const db = fakeDb({
       content_tags: [own],
       content: [
-        [row('a', { published_at: '2026-03-01T00:00:00Z' }), row('b', { is_featured: true, published_at: '2025-01-01T00:00:00Z' })],
-        [row('b', { is_featured: true }), row('z', { content_tags: tags('otro'), is_featured: true })],
-        [row('a'), row('d', { content_tags: tags('otro') })],
+        [rowA, rowB],
+        [row('me', { is_featured: true }), rowB, rowZ],
+        [rowA, row('d', { content_tags: tags('otro') })],
+        [rowZ, rowA, rowB],
       ],
     })
     const items = await loadRelatedContent(db, { contentId: 'me', type: 'article', locale: 'es' })
@@ -43,11 +47,15 @@ describe('loadRelatedContent', () => {
   })
 
   it('works for a page with no topics: featured, then the most recent', async () => {
+    const rowStar = row('star', { is_hero_featured: true, content_tags: [] })
+    const rowNew = row('new', { published_at: '2026-09-01T00:00:00Z' })
+    const rowOld = row('old', { published_at: '2025-01-01T00:00:00Z' })
     const db = fakeDb({
       content_tags: [[]],
       content: [
-        [row('star', { is_hero_featured: true, content_tags: [] })],
-        [row('new', { published_at: '2026-09-01T00:00:00Z' }), row('old', { published_at: '2025-01-01T00:00:00Z' })],
+        [rowStar],
+        [rowNew, rowOld],
+        [rowOld, rowStar, rowNew],
       ],
     })
     const items = await loadRelatedContent(db, { contentId: 'me', type: 'article', locale: 'es' })
@@ -55,16 +63,16 @@ describe('loadRelatedContent', () => {
   })
 
   it('maps videos, podcasts and pills with their own details, and marks what the reader bookmarked', async () => {
+    const rowV = row('v', { type: 'video', cover_image_url: null, video_meta: { thumbnail_url: 'https://cdn/v.jpg', duration: '12:30' } })
+    const rowP = row('p', { type: 'podcast', podcast_meta: { duration: '40:00', episode_number: '7' } })
+    const rowK = row('k', { type: 'pill', cover_image_url: null, pill_meta: { accent_color: '#6B8E23', image_url: 'https://cdn/k.png' } })
     const db = fakeDb({
       content_tags: [own],
       content: [
-        [
-          row('v', { type: 'video', cover_image_url: null, video_meta: { thumbnail_url: 'https://cdn/v.jpg', duration: '12:30' } }),
-          row('p', { type: 'podcast', podcast_meta: { duration: '40:00', episode_number: '7' } }),
-          row('k', { type: 'pill', cover_image_url: null, pill_meta: { accent_color: '#6B8E23', image_url: 'https://cdn/k.png' } }),
-        ],
+        [rowV, rowP, rowK],
         [],
         [],
+        [rowV, rowP, rowK],
       ],
       bookmarks: [[{ content_id: 'p' }]],
     })

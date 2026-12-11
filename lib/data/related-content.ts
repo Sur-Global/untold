@@ -31,6 +31,11 @@ export type RelatedItem = {
 
 const TYPES = ['article', 'video', 'podcast', 'pill']
 
+const RANK_SELECT = `
+  id, type, is_featured, is_home_featured, is_hero_featured, published_at,
+  content_tags ( tags ( slug ) )
+`
+
 const SELECT = `
   id, slug, type, source_locale, single_language, subtitle_locales, is_featured, is_home_featured, is_hero_featured,
   likes_count, published_at, cover_image_url, read_time_minutes,
@@ -42,11 +47,12 @@ const SELECT = `
   pill_meta ( accent_color, image_url )
 `
 
-type Row = RelatedCandidate & { row: any }
-
 /**
  * Up to three suggestions for a content page, drawn from what is published on the general pages: same
  * topic first (featured before the rest, then the most recent), topped up with the closest content.
+ *
+ * Ranking fetches only lightweight columns, and the featured/recent pools omit contentId so every page
+ * shares the same cached responses. Full card fields are then fetched only for the winning items.
  */
 export async function loadRelatedContent(
   supabase: SupabaseClient,
@@ -58,11 +64,11 @@ export async function loadRelatedContent(
   const tagIds: string[] = (own ?? []).map((r: any) => r.tag_id)
   const tagSlugs: string[] = (own ?? []).map((r: any) => r.tags?.slug).filter(Boolean)
 
-  const pool = () => db.from('content').select(SELECT).eq('status', 'published').eq('is_curated', true).in('type', TYPES).neq('id', contentId)
+  const pool = () => db.from('content').select(RANK_SELECT).eq('status', 'published').eq('is_curated', true).in('type', TYPES)
   const sharedQuery = tagIds.length
     ? db
         .from('content')
-        .select(`${SELECT}, matching:content_tags!inner ( tag_id )`)
+        .select(`${RANK_SELECT}, matching:content_tags!inner ( tag_id )`)
         .eq('status', 'published')
         .eq('is_curated', true)
         .in('type', TYPES)
@@ -77,29 +83,39 @@ export async function loadRelatedContent(
     pool().order('published_at', { ascending: false }).limit(30),
   ])
 
-  const byId = new Map<string, Row>()
+  const byId = new Map<string, RelatedCandidate>()
   for (const r of [...(shared.data ?? []), ...(featured.data ?? []), ...(recent.data ?? [])]) {
-    if (byId.has(r.id)) continue
+    if (r.id === contentId || byId.has(r.id)) continue
     byId.set(r.id, {
       id: r.id,
       type: r.type,
       tagSlugs: (r.content_tags ?? []).map((ct: any) => ct.tags?.slug).filter(Boolean),
       isFeatured: !!(r.is_featured || r.is_home_featured || r.is_hero_featured),
       publishedAt: r.published_at ?? null,
-      row: r,
     })
   }
 
   const top = rankRelated({ id: contentId, type, tagSlugs }, [...byId.values()], limit)
   if (top.length === 0) return []
 
-  const bookmarked = new Set<string>()
-  if (userId) {
-    const { data } = await db.from('bookmarks').select('content_id').eq('user_id', userId).in('content_id', top.map((t) => t.id))
-    for (const b of data ?? []) bookmarked.add(b.content_id)
-  }
+  const topIds = top.map((t) => t.id)
+  const [{ data: hydrated }, bookmarksRes] = await Promise.all([
+    db.from('content').select(SELECT).in('id', topIds),
+    userId
+      ? db.from('bookmarks').select('content_id').eq('user_id', userId).in('content_id', topIds)
+      : Promise.resolve({ data: [] }),
+  ])
 
-  return top.map(({ row: r }) => {
+  const bookmarked = new Set<string>()
+  for (const b of bookmarksRes.data ?? []) bookmarked.add(b.content_id)
+
+  const fullById = new Map<string, any>()
+  for (const r of hydrated ?? []) fullById.set(r.id, r)
+
+  return top
+    .map((t) => fullById.get(t.id))
+    .filter(Boolean)
+    .map((r: any) => {
     const t = getTranslation(r.content_translations ?? [], locale)
     // the card's topic label: a topic shared with this page when there is one
     const tags = (r.content_tags ?? []).map((ct: any) => ct.tags).filter(Boolean)

@@ -62,7 +62,6 @@ export default async function ArticlePage({ params }: PageProps) {
     .select(`
       id, slug, likes_count, published_at, cover_image_url, image_credits, source_locale, single_language, subtitle_locales,
       profiles!author_id ( id, display_name, slug, avatar_url, bio, profile_translations, location_country, followers_count, role, social_bluesky, social_linkedin, social_instagram, social_medium, social_custom_url ),
-      content_translations ( title, excerpt, featured_summary, body, locale ),
       content_tags ( tags ( slug, names, is_topic ) )
     `)
     .eq('slug', slug)
@@ -75,8 +74,28 @@ export default async function ArticlePage({ params }: PageProps) {
   // "Only available in this language" content is never translated: readers in any
   // language get the original, with a label (see LanguageNotice)
   const singleLanguage: boolean = !!article.single_language
-  const contentLocale: string = singleLanguage ? (article.source_locale ?? 'en') : locale
-  const tFound = getTranslation(article.content_translations ?? [], contentLocale)
+  const sourceLocale: string = article.source_locale ?? 'en'
+  const contentLocale: string = singleLanguage ? sourceLocale : locale
+
+  // Fetch only the locales this page can actually render (reader's, source, and en fallback),
+  // rather than downloading every language's full body JSON on every uncached load.
+  const neededLocales = Array.from(new Set([contentLocale, sourceLocale, 'en']))
+  let { data: translations } = await (supabase as any)
+    .from('content_translations')
+    .select('title, excerpt, featured_summary, body, locale')
+    .eq('content_id', article.id)
+    .in('locale', neededLocales)
+
+  if (!translations?.length) {
+    const fallbackRes = await (supabase as any)
+      .from('content_translations')
+      .select('title, excerpt, featured_summary, body, locale')
+      .eq('content_id', article.id)
+      .limit(1)
+    translations = fallbackRes.data ?? []
+  }
+
+  const tFound = getTranslation(translations ?? [], contentLocale)
   if (!tFound) notFound()
 
   // Is this the editorial of a numbered issue? Then the page looks different: straight to the text,
@@ -95,8 +114,7 @@ export default async function ArticlePage({ params }: PageProps) {
   const tags = (article.content_tags ?? []).map((ct: any) => ct.tags).filter(Boolean)
   const topics = await loadContentTopics(tags, locale)
 
-  const sourceLocale: string = article.source_locale ?? 'en'
-  const sourceTranslation = (article.content_translations ?? []).find((tr: any) => tr.locale === sourceLocale)
+  const sourceTranslation = (translations ?? []).find((tr: any) => tr.locale === sourceLocale)
   const sourceBody = sourceTranslation?.body as Record<string, unknown> | null
 
   // getTranslation falls back to source locale when no locale row exists — detect that case
